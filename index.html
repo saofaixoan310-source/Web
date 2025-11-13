@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Giám sát sức khỏe ESP32</title>
+  <script src="https://cdn.socket.io/4.3.2/socket.io.min.js"></script>
+
+  <!-- Firebase SDK compat version (dễ dùng trong <script>) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f7fb;
+      text-align: center;
+      padding: 30px;
+    }
+    .sensor-box {
+      background: #fff;
+      margin: 15px auto;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px #0001;
+      padding: 36px 40px;
+      max-width: 330px;
+    }
+    h1 { margin-bottom: 24px; color: #2947a9; }
+    .label { color: #555; }
+    .value { font-size: 2.3em; color: #194b57; }
+    .fall {
+      color: #fff;
+      background: #c0392b;
+      padding: 8px 16px;
+      border-radius: 8px;
+      display: inline-block;
+    }
+    #gps-link { display: block; margin-top: 8px; }
+  </style>
+</head>
+
+<body>
+  <h1>GIÁM SÁT SỨC KHỎE - ESP32</h1>
+  <div class="sensor-box">
+    <div class="label">Nhịp tim:</div>
+    <div id="heart" class="value">--</div>
+
+    <div class="label">Nhiệt độ cơ thể (℃):</div>
+    <div id="bodyTemp" class="value">--</div>
+
+    <div class="label">Nhiệt độ môi trường (℃):</div>
+    <div id="envTemp" class="value">--</div>
+
+    <div class="label">Trạng thái té ngã:</div>
+    <div id="fall" class="value">--</div>
+
+    <div class="label">Vị trí GPS:</div>
+    <div id="gps" class="value">--</div>
+    <a id="gps-link" href="#" target="_blank"></a>
+  </div>
+
+  <script>
+    // --- Firebase cấu hình ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyAQrcQUCOYraHXhEY1fiiO8q1kXK2PXW2Q",
+      authDomain: "ttrung-fc1a2.firebaseapp.com",
+      databaseURL: "https://ttrung-fc1a2-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "ttrung-fc1a2",
+      storageBucket: "ttrung-fc1a2.firebasestorage.app",
+      messagingSenderId: "948452396682",
+      appId: "1:948452396682:web:279a92704d2fdab541e773"
+    };
+
+    // --- Khởi tạo Firebase ---
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // --- Lắng nghe dữ liệu realtime ---
+    const dataRef = db.ref("realtime");
+
+    dataRef.on("value", (snapshot) => {
+      const data = snapshot.val();
+
+      if (data) {
+        document.getElementById('heart').textContent = data.heart_rate || "--";
+        document.getElementById('bodyTemp').textContent = data.body_temp || "--";
+        document.getElementById('envTemp').textContent = data.env_temp || "--";
+
+        const fallEl = document.getElementById('fall');
+        if (data.fall) {
+          fallEl.textContent = "Đã té ngã!";
+          fallEl.className = "value fall";
+        } else {
+          fallEl.textContent = "Bình thường";
+          fallEl.className = "value";
+        }
+
+        if (data.gps_lat && data.gps_lng) {
+          document.getElementById('gps').textContent = data.gps_lat + ", " + data.gps_lng;
+          document.getElementById('gps-link').href = "https://maps.google.com/?q=" + data.gps_lat + "," + data.gps_lng;
+          document.getElementById('gps-link').textContent = "Xem vị trí trên bản đồ";
+        } else {
+          document.getElementById('gps').textContent = "--";
+          document.getElementById('gps-link').textContent = "";
+        }
+      }
+    });
+
+    // --- Thêm các đường link tiện ích ---
+    const shortcutLink = document.createElement("a");
+    shortcutLink.href = "";
+    shortcutLink.textContent = "Truy cập Website Chính (Firebase)";
+    shortcutLink.target = "_blank";
+    shortcutLink.style.display = "block";
+    shortcutLink.style.margin = "16px 0";
+    shortcutLink.style.fontSize = "1.1em";
+    shortcutLink.style.color = "#1467cc";
+    shortcutLink.style.textDecoration = "underline";
+    document.body.appendChild(shortcutLink);
+
+    const mySiteLink = document.createElement("a");
+    mySiteLink.href = "SucKhoe.html";
+    mySiteLink.textContent = "Truy cập trang Sức Khỏe";
+    mySiteLink.target = "_self";
+    mySiteLink.style.display = "block";
+    mySiteLink.style.margin = "8px 0";
+    mySiteLink.style.fontSize = "1.1em";
+    mySiteLink.style.color = "#e05727";
+    mySiteLink.style.textDecoration = "underline";
+    document.body.appendChild(mySiteLink);
+  </script>
+</body>
+</html>
+<script>
+// Tự động sửa tất cả các thẻ <a> có href là file cục bộ thành link https://
+document.addEventListener("DOMContentLoaded", function() {
+  const anchors = document.querySelectorAll("a[href]");
+  anchors.forEach(function(a) {
+    // Nếu href bắt đầu bằng đường dẫn cục bộ (. hoặc không có http/https)
+    if (
+      (a.getAttribute('href').startsWith('./') || 
+      (!a.getAttribute('href').startsWith('http://') && 
+       !a.getAttribute('href').startsWith('https://') &&
+       !a.getAttribute('href').startsWith('#') &&
+       !a.getAttribute('href').startsWith('mailto:')))
+      && a.getAttribute('href') !== ''
+    ) {
+      // Thay đổi thành link https:// của bạn (ví dụ thay thế miền tương ứng)
+      const page = a.getAttribute('href');
+      a.setAttribute('href', 'https://yourdomain.com/' + page.replace(/^\.?\//, ''));
+    }
+  });
+});
+</script>
